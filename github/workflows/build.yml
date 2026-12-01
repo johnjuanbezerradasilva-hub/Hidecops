@@ -1,0 +1,44 @@
+name: Build HideFromCops
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup NDK
+      uses: nttld/setup-ndk@v1
+      id: setup-ndk
+      with:
+        ndk-version: r26b
+        add-to-path: true
+
+    - name: Download AML Template headers
+      run: |
+        git clone --depth 1 https://github.com/AndroidModLoader/AndroidModLoader.git temp_aml
+        mkdir -p mod include
+        cp -r temp_aml/template_of_mod/mod/* mod/ || true
+        cp -r temp_aml/include/* include/ || true
+        git clone --depth 1 https://github.com/AndroidModLoader/SAUtils.git temp_sautils
+        cp temp_sautils/isautils.h include/ || true
+        cp temp_sautils/sautils.h include/ || true
+        cp temp_sautils/sa_scripting.h include/ || true
+
+    - name: Build
+      run: |
+        ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk -j$(nproc)
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: HideFromCops
+        path: |
+          libs/armeabi-v7a/libHideFromCops.so
+          libs/arm64-v8a/libHideFromCops64.so
